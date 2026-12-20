@@ -61,9 +61,11 @@ export default async function InicioPage() {
                 key={opp.id}
                 className="border rounded-lg p-4 flex justify-between items-center"
               >
-                <div>
+                                <div>
                   <p className="font-medium text-gray-800">{opp.title}</p>
-                  <p className="text-sm text-gray-500">{opp.description}</p>
+                  <p className="text-sm text-gray-500">
+                    {opp.ai_explanation || opp.description}
+                  </p>
                 </div>
                 <p className="text-[#0F3D2E] font-bold">
                   {opp.potential_saving} €/año

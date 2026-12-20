@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { explainSavingOpportunity } from '@/lib/ai/claude';
 
 type Subscription = {
   id: string;
@@ -66,9 +67,20 @@ export async function detectSavingsOpportunities(userId: string) {
       .maybeSingle();
 
     if (!existing) {
+      let aiExplanation = '';
+      try {
+        aiExplanation = await explainSavingOpportunity(
+          opp.title,
+          opp.description,
+          opp.potential_saving
+        );
+      } catch {
+        aiExplanation = '';
+      }
+
       const { error } = await supabase
         .from('savings_opportunities')
-        .insert(opp);
+        .insert({ ...opp, ai_explanation: aiExplanation });
 
       if (error) {
         // Error silencioso en producción
