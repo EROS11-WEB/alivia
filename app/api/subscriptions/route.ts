@@ -31,14 +31,13 @@ export async function POST(request: Request) {
     );
   }
 
-    const { data, error } = await supabase
+  const { data, error } = await supabase
     .from('subscriptions')
     .insert({
       user_id: user.id,
       ...result.data,
       is_active: true,
       last_used_at: null,
-    })
     })
     .select()
     .single();
