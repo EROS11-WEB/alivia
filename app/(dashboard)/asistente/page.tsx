@@ -8,6 +8,12 @@ export default function AsistentePage() {
       </h1>
 
       <ChatBox />
+
+      <p className="mt-4 text-xs text-gray-500">
+        ALIVIA ofrece información orientativa basada en los datos que registras.
+        No es una entidad financiera ni proporciona asesoramiento financiero
+        regulado. No se garantizan ahorros.
+      </p>
     </div>
   );
 }
