@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import TransactionForm from '@/components/forms/TransactionForm';
 import DeleteTransactionButton from '@/components/forms/DeleteTransactionButton';
+import EditTransactionButton from '@/components/forms/EditTransactionButton';
 
 export default async function GastosPage() {
   const supabase = await createClient();
@@ -107,7 +108,17 @@ export default async function GastosPage() {
                     {t.type === 'income' ? '+' : '-'}
                     {Number(t.amount).toFixed(2)} €
                   </td>
-                  <td className="p-4 text-right">
+                  <td className="whitespace-nowrap p-4 text-right">
+                    <EditTransactionButton
+                      transaction={{
+                        id: t.id,
+                        type: t.type,
+                        category: t.category,
+                        amount: Number(t.amount),
+                        description: t.description,
+                        date: t.date,
+                      }}
+                    />
                     <DeleteTransactionButton transactionId={t.id} />
                   </td>
                 </tr>
