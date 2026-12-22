@@ -8,6 +8,7 @@ const links = [
   { href: '/facturas', label: 'Analizador de Facturas' },
   { href: '/asistente', label: 'Asistente IA' },
   { href: '/objetivos', label: 'Mis Objetivos' },
+  { href: '/premium', label: 'Premium' },
 ];
 
 export default function DashboardLayout({
@@ -21,6 +22,7 @@ export default function DashboardLayout({
       <header className="bg-[#0F3D2E] text-white md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <h1 className="text-xl font-bold">ALIVIA</h1>
+
           <div className="w-28">
             <LogoutButton />
           </div>
