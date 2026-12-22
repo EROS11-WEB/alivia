@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import TransactionForm from '@/components/forms/TransactionForm';
+import DeleteTransactionButton from '@/components/forms/DeleteTransactionButton';
 
 export default async function GastosPage() {
   const supabase = await createClient();
@@ -32,24 +33,32 @@ export default async function GastosPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[#0F3D2E] mb-6">Mis Gastos</h1>
+      <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">
+        Mis Gastos
+      </h1>
 
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm mb-1">Ingresos</p>
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="mb-1 text-sm text-gray-500">Ingresos</p>
           <p className="text-2xl font-bold text-green-600">
             {ingresos.toFixed(2)} €
           </p>
         </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm mb-1">Gastos</p>
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="mb-1 text-sm text-gray-500">Gastos</p>
           <p className="text-2xl font-bold text-red-600">
             {gastos.toFixed(2)} €
           </p>
         </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm mb-1">Balance</p>
-          <p className="text-2xl font-bold text-[#0F3D2E]">
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="mb-1 text-sm text-gray-500">Balance</p>
+          <p
+            className={`text-2xl font-bold ${
+              balance >= 0 ? 'text-[#0F3D2E]' : 'text-red-600'
+            }`}
+          >
             {balance.toFixed(2)} €
           </p>
         </div>
@@ -57,27 +66,31 @@ export default async function GastosPage() {
 
       <TransactionForm />
 
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
         {!transactions || transactions.length === 0 ? (
-          <p className="p-6 text-gray-500 text-center">
+          <p className="p-6 text-center text-gray-500">
             Todavía no tienes movimientos este mes.
           </p>
         ) : (
-          <table className="w-full">
+          <table className="min-w-[700px] w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="text-left p-4 text-sm text-gray-500">Fecha</th>
-                <th className="text-left p-4 text-sm text-gray-500">
+                <th className="p-4 text-left text-sm text-gray-500">Fecha</th>
+                <th className="p-4 text-left text-sm text-gray-500">
                   Categoría
                 </th>
-                <th className="text-left p-4 text-sm text-gray-500">
+                <th className="p-4 text-left text-sm text-gray-500">
                   Descripción
                 </th>
-                <th className="text-right p-4 text-sm text-gray-500">
+                <th className="p-4 text-right text-sm text-gray-500">
                   Importe
+                </th>
+                <th className="p-4 text-right text-sm text-gray-500">
+                  Acciones
                 </th>
               </tr>
             </thead>
+
             <tbody>
               {transactions.map((t) => (
                 <tr key={t.id} className="border-t">
@@ -93,6 +106,9 @@ export default async function GastosPage() {
                   >
                     {t.type === 'income' ? '+' : '-'}
                     {Number(t.amount).toFixed(2)} €
+                  </td>
+                  <td className="p-4 text-right">
+                    <DeleteTransactionButton transactionId={t.id} />
                   </td>
                 </tr>
               ))}

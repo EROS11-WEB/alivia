@@ -16,7 +16,29 @@ export default async function InicioPage() {
 
   const nombre = profile?.full_name || 'Usuario';
 
-  // Ejecutar detección de oportunidades de ahorro
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const { data: transactions } = await supabase
+    .from('transactions')
+    .select('type, amount')
+    .eq('user_id', user?.id)
+    .gte('date', startOfMonth.toISOString());
+
+  const ingresos =
+    transactions
+      ?.filter((transaction) => transaction.type === 'income')
+      .reduce((sum, transaction) => sum + transaction.amount, 0) ?? 0;
+
+  const gastos =
+    transactions
+      ?.filter((transaction) => transaction.type === 'expense')
+      .reduce((sum, transaction) => sum + transaction.amount, 0) ?? 0;
+
+  const balance = ingresos - gastos;
+
+  // Detecta oportunidades por código y solo genera nuevas si no existen.
   if (user) {
     await detectSavingsOpportunities(user.id);
   }
@@ -30,27 +52,39 @@ export default async function InicioPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[#0F3D2E] mb-6">
+      <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">
         Hola, {nombre} 👋
       </h1>
 
-      <div className="grid grid-cols-3 gap-4 mb-8">
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm">Ingresos este mes</p>
-          <p className="text-2xl font-bold text-[#0F3D2E]">0.00 €</p>
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="text-sm text-gray-500">Ingresos este mes</p>
+          <p className="text-2xl font-bold text-[#0F3D2E]">
+            {ingresos.toFixed(2)} €
+          </p>
         </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm">Gastos este mes</p>
-          <p className="text-2xl font-bold text-[#0F3D2E]">0.00 €</p>
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="text-sm text-gray-500">Gastos este mes</p>
+          <p className="text-2xl font-bold text-red-600">
+            {gastos.toFixed(2)} €
+          </p>
         </div>
-        <div className="bg-white p-6 rounded-xl shadow-sm">
-          <p className="text-gray-500 text-sm">Balance</p>
-          <p className="text-2xl font-bold text-[#0F3D2E]">0.00 €</p>
+
+        <div className="rounded-xl bg-white p-6 shadow-sm">
+          <p className="text-sm text-gray-500">Balance</p>
+          <p
+            className={`text-2xl font-bold ${
+              balance >= 0 ? 'text-[#0F3D2E]' : 'text-red-600'
+            }`}
+          >
+            {balance.toFixed(2)} €
+          </p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6">
-        <h2 className="text-lg font-semibold text-[#0F3D2E] mb-4">
+      <div className="rounded-xl bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-[#0F3D2E]">
           💡 Oportunidades de ahorro
         </h2>
 
@@ -59,22 +93,23 @@ export default async function InicioPage() {
             {opportunities.map((opp) => (
               <div
                 key={opp.id}
-                className="border rounded-lg p-4 flex justify-between items-center"
+                className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"
               >
-                                <div>
+                <div>
                   <p className="font-medium text-gray-800">{opp.title}</p>
                   <p className="text-sm text-gray-500">
                     {opp.ai_explanation || opp.description}
                   </p>
                 </div>
-                <p className="text-[#0F3D2E] font-bold">
-                  {opp.potential_saving} €/año
+
+                <p className="whitespace-nowrap font-bold text-[#0F3D2E]">
+                  {Number(opp.potential_saving).toFixed(2)} €/año
                 </p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-gray-400 text-sm">
+          <p className="text-sm text-gray-400">
             Todavía no tienes datos suficientes para detectar ahorro.
           </p>
         )}
