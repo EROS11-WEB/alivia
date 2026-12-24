@@ -20,11 +20,10 @@ export async function POST(request: Request) {
 
   const usage = await registerAiUsage(user.id, 'chat');
 
-  if (!usage.allowed) {
+    if (!usage.allowed) {
     return NextResponse.json(
       {
-        error:
-          'Has alcanzado el límite diario de 20 consultas al asistente. Vuelve a intentarlo mañana.',
+        error: `Has alcanzado el límite diario de ${usage.dailyLimit} consultas al asistente. Vuelve a intentarlo mañana.`,
       },
       { status: 429 }
     );

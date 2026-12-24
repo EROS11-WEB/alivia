@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { getPremiumAccess } from '@/lib/premium/access';
 
 const plans = [
   {
@@ -32,25 +33,20 @@ export default async function PremiumPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data: subscription } = await supabase
-    .from('user_subscriptions')
-    .select('plan, status, trial_ends_at')
-    .eq('user_id', user?.id)
-    .maybeSingle();
-
-  const trialEndsAt = subscription?.trial_ends_at
-    ? new Date(subscription.trial_ends_at)
+  const premiumAccess = user
+    ? await getPremiumAccess(user.id)
     : null;
 
-  const daysRemaining = trialEndsAt
-    ? Math.max(
-        0,
-        Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
-      )
-    : 0;
-
-  const isTrialing =
-    subscription?.status === 'trialing' && daysRemaining > 0;
+  const daysRemaining =
+    premiumAccess?.trialEndsAt && premiumAccess.isTrialing
+      ? Math.max(
+          0,
+          Math.ceil(
+            (new Date(premiumAccess.trialEndsAt).getTime() - Date.now()) /
+              (1000 * 60 * 60 * 24)
+          )
+        )
+      : 0;
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -68,12 +64,19 @@ export default async function PremiumPage() {
           herramientas para entender tus gastos y avanzar hacia tus objetivos.
         </p>
 
-        {isTrialing && (
+        {premiumAccess?.isTrialing && (
           <div className="mt-6 inline-flex rounded-xl bg-white/10 px-4 py-3 text-sm">
             🎁 Tu prueba gratuita está activa. Te quedan{' '}
             <strong className="ml-1">{daysRemaining} días</strong>.
           </div>
         )}
+
+        {premiumAccess?.hasPremiumAccess &&
+          !premiumAccess.isTrialing && (
+            <div className="mt-6 inline-flex rounded-xl bg-white/10 px-4 py-3 text-sm">
+              ✅ Tu plan Premium está activo.
+            </div>
+          )}
       </section>
 
       <section className="mb-10">

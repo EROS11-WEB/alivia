@@ -1,12 +1,24 @@
 import { createClient } from '@/lib/supabase/server';
+import { getPremiumAccess } from '@/lib/premium/access';
 
-const DAILY_AI_LIMIT = 20;
+const FREE_DAILY_AI_LIMIT = 5;
+const PREMIUM_DAILY_AI_LIMIT = 10;
 
 export async function registerAiUsage(
   userId: string,
   endpoint: string
-): Promise<{ allowed: boolean; remaining: number }> {
+): Promise<{
+  allowed: boolean;
+  remaining: number;
+  dailyLimit: number;
+}> {
   const supabase = await createClient();
+
+  const premiumAccess = await getPremiumAccess(userId);
+
+  const dailyLimit = premiumAccess.hasPremiumAccess
+    ? PREMIUM_DAILY_AI_LIMIT
+    : FREE_DAILY_AI_LIMIT;
 
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -19,13 +31,21 @@ export async function registerAiUsage(
     .gte('created_at', startOfDay.toISOString());
 
   if (countError) {
-    return { allowed: false, remaining: 0 };
+    return {
+      allowed: false,
+      remaining: 0,
+      dailyLimit,
+    };
   }
 
   const usedToday = count ?? 0;
 
-  if (usedToday >= DAILY_AI_LIMIT) {
-    return { allowed: false, remaining: 0 };
+  if (usedToday >= dailyLimit) {
+    return {
+      allowed: false,
+      remaining: 0,
+      dailyLimit,
+    };
   }
 
   const { error: insertError } = await supabase
@@ -36,11 +56,16 @@ export async function registerAiUsage(
     });
 
   if (insertError) {
-    return { allowed: false, remaining: 0 };
+    return {
+      allowed: false,
+      remaining: 0,
+      dailyLimit,
+    };
   }
 
   return {
     allowed: true,
-    remaining: DAILY_AI_LIMIT - usedToday - 1,
+    remaining: dailyLimit - usedToday - 1,
+    dailyLimit,
   };
 }
