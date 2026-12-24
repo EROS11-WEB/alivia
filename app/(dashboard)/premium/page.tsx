@@ -1,3 +1,5 @@
+import { createClient } from '@/lib/supabase/server';
+
 const plans = [
   {
     name: 'Mensual',
@@ -23,7 +25,33 @@ const plans = [
   },
 ];
 
-export default function PremiumPage() {
+export default async function PremiumPage() {
+  const supabase = await createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: subscription } = await supabase
+    .from('user_subscriptions')
+    .select('plan, status, trial_ends_at')
+    .eq('user_id', user?.id)
+    .maybeSingle();
+
+  const trialEndsAt = subscription?.trial_ends_at
+    ? new Date(subscription.trial_ends_at)
+    : null;
+
+  const daysRemaining = trialEndsAt
+    ? Math.max(
+        0,
+        Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+      )
+    : 0;
+
+  const isTrialing =
+    subscription?.status === 'trialing' && daysRemaining > 0;
+
   return (
     <div className="mx-auto max-w-6xl">
       <section className="mb-10 rounded-2xl bg-[#0F3D2E] px-6 py-10 text-white md:px-10">
@@ -39,12 +67,20 @@ export default function PremiumPage() {
           Empieza con 1 mes gratis de ALIVIA Premium y descubre todas las
           herramientas para entender tus gastos y avanzar hacia tus objetivos.
         </p>
+
+        {isTrialing && (
+          <div className="mt-6 inline-flex rounded-xl bg-white/10 px-4 py-3 text-sm">
+            🎁 Tu prueba gratuita está activa. Te quedan{' '}
+            <strong className="ml-1">{daysRemaining} días</strong>.
+          </div>
+        )}
       </section>
 
       <section className="mb-10">
         <h2 className="text-2xl font-bold text-[#0F3D2E]">
           Elige tu plan
         </h2>
+
         <p className="mt-2 text-sm text-gray-500">
           Todos los planes incluyen un mes de prueba gratuito. No hay cobros
           activos todavía.
