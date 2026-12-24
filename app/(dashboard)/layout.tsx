@@ -9,6 +9,7 @@ const links = [
   { href: '/asistente', label: 'Asistente IA' },
   { href: '/objetivos', label: 'Mis Objetivos' },
   { href: '/premium', label: 'Premium' },
+  { href: '/cuenta', label: 'Mi cuenta' },
 ];
 
 export default function DashboardLayout({
