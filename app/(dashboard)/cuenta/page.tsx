@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getPremiumAccess } from '@/lib/premium/access';
+import ManagePlanButton from '@/components/premium/ManagePlanButton';
 
 export default async function CuentaPage() {
   const supabase = await createClient();
@@ -11,6 +12,14 @@ export default async function CuentaPage() {
   const premiumAccess = user
     ? await getPremiumAccess(user.id)
     : null;
+
+  const { data: subscriptionData } = user
+    ? await supabase
+        .from('user_subscriptions')
+        .select('provider, provider_customer_id')
+        .eq('user_id', user.id)
+        .maybeSingle()
+    : { data: null };
 
   const startOfDay = new Date();
   startOfDay.setHours(0, 0, 0, 0);
@@ -70,12 +79,20 @@ export default async function CuentaPage() {
       ? 'Premium activo'
       : 'Acceso gratuito';
 
+  const canManageStripePlan =
+    subscriptionData?.provider === 'stripe' &&
+    Boolean(subscriptionData.provider_customer_id);
+
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">Mi cuenta</h1>
+      <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">
+        Mi cuenta
+      </h1>
 
       <section className="mb-6 rounded-2xl bg-[#0F3D2E] p-6 text-white">
-        <p className="text-sm font-medium text-emerald-200">TU PLAN ACTUAL</p>
+        <p className="text-sm font-medium text-emerald-200">
+          TU PLAN ACTUAL
+        </p>
 
         <h2 className="mt-2 text-2xl font-bold">{planLabel}</h2>
 
@@ -123,10 +140,14 @@ export default async function CuentaPage() {
 
         <div className="mt-4 grid gap-3 text-sm text-gray-700 md:grid-cols-2">
           <p>
-            🤖 <strong>{aiLimit} consultas</strong> al día con el Asistente IA.
+            🤖 <strong>{aiLimit} consultas</strong> al día con el Asistente
+            IA.
           </p>
           <p>
-            📄 <strong>{billLimit} factura{billLimit === 1 ? '' : 's'}</strong>{' '}
+            📄{' '}
+            <strong>
+              {billLimit} factura{billLimit === 1 ? '' : 's'}
+            </strong>{' '}
             analizada{billLimit === 1 ? '' : 's'} al mes.
           </p>
         </div>
@@ -137,18 +158,30 @@ export default async function CuentaPage() {
           Gestionar plan
         </h2>
 
-        <p className="mt-2 text-sm text-gray-600">
-          Próximamente podrás elegir un plan, actualizar tu método de pago o
-          cancelar tu suscripción desde aquí.
-        </p>
+        {canManageStripePlan ? (
+          <>
+            <p className="mt-2 text-sm text-gray-600">
+              Gestiona de forma segura tu suscripción desde Stripe: método de
+              pago, cambio de plan, facturas y cancelación.
+            </p>
 
-        <button
-          type="button"
-          disabled
-          className="mt-4 rounded-lg bg-gray-200 px-4 py-2 text-sm font-semibold text-gray-500"
-        >
-          Próximamente
-        </button>
+            <ManagePlanButton />
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-gray-600">
+              Cuando elijas un plan con Stripe, podrás actualizar tu método de
+              pago, cambiar de plan o cancelar desde aquí.
+            </p>
+
+            <a
+              href="/premium"
+              className="mt-4 inline-block rounded-lg bg-[#0F3D2E] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0a2d22]"
+            >
+              Ver planes Premium
+            </a>
+          </>
+        )}
       </section>
     </div>
   );
