@@ -1,8 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
 import { getPremiumAccess } from '@/lib/premium/access';
+import CheckoutButton from '@/components/premium/CheckoutButton';
 
 const plans = [
   {
+    id: 'monthly' as const,
     name: 'Mensual',
     price: '4,99 €',
     period: '/ mes',
@@ -10,6 +12,7 @@ const plans = [
     savings: null,
   },
   {
+    id: 'quarterly' as const,
     name: 'Trimestral',
     price: '12,99 €',
     period: '/ 3 meses',
@@ -18,6 +21,7 @@ const plans = [
     featured: true,
   },
   {
+    id: 'yearly' as const,
     name: 'Anual',
     price: '46,99 €',
     period: '/ año',
@@ -60,8 +64,8 @@ export default async function PremiumPage() {
         </h1>
 
         <p className="mt-4 max-w-2xl text-white/80">
-          Empieza con 1 mes gratis de ALIVIA Premium y descubre todas las
-          herramientas para entender tus gastos y avanzar hacia tus objetivos.
+          Elige el plan que mejor encaje contigo. Puedes cancelar antes de la
+          renovación desde tu cuenta cuando los pagos reales estén disponibles.
         </p>
 
         {premiumAccess?.isTrialing && (
@@ -85,14 +89,14 @@ export default async function PremiumPage() {
         </h2>
 
         <p className="mt-2 text-sm text-gray-500">
-          Todos los planes incluyen un mes de prueba gratuito. No hay cobros
-          activos todavía.
+          Estás viendo Stripe en modo prueba: no se realizará ningún cobro real
+          durante nuestras pruebas.
         </p>
 
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {plans.map((plan) => (
             <article
-              key={plan.name}
+              key={plan.id}
               className={`relative rounded-2xl border bg-white p-6 shadow-sm ${
                 plan.featured
                   ? 'border-[#0F3D2E] ring-2 ring-[#0F3D2E]/10'
@@ -113,6 +117,7 @@ export default async function PremiumPage() {
                 <span className="text-3xl font-bold text-gray-900">
                   {plan.price}
                 </span>
+
                 <span className="mb-1 text-sm text-gray-500">
                   {plan.period}
                 </span>
@@ -130,13 +135,14 @@ export default async function PremiumPage() {
                 <div className="mt-4 h-9" />
               )}
 
-              <button
-                type="button"
-                disabled
-                className="mt-6 w-full rounded-lg bg-gray-100 px-4 py-3 text-sm font-semibold text-gray-400"
-              >
-                Próximamente
-              </button>
+              <CheckoutButton
+                plan={plan.id}
+                label={
+                  premiumAccess?.isTrialing
+                    ? 'Elegir este plan'
+                    : 'Probar Premium'
+                }
+              />
             </article>
           ))}
         </div>
@@ -155,9 +161,10 @@ export default async function PremiumPage() {
         </div>
 
         <p className="mt-6 text-xs text-gray-500">
-          Los precios son una propuesta inicial y se mostrarán de forma clara
-          antes de activar cualquier pago. ALIVIA no es una entidad financiera
-          ni garantiza ahorros.
+          Apple Pay podrá mostrarse automáticamente en Stripe Checkout cuando
+          sea compatible con el navegador y dispositivo. PayPal se integrará
+          posteriormente como método independiente. ALIVIA no es una entidad
+          financiera ni garantiza ahorros.
         </p>
       </section>
     </div>
