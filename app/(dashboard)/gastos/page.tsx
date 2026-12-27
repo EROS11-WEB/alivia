@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server';
 import TransactionForm from '@/components/forms/TransactionForm';
 import DeleteTransactionButton from '@/components/forms/DeleteTransactionButton';
 import EditTransactionButton from '@/components/forms/EditTransactionButton';
+import ExpensesByCategoryChart from '@/components/charts/ExpensesByCategoryChart';
 
 export default async function GastosPage() {
   const supabase = await createClient();
@@ -31,6 +32,27 @@ export default async function GastosPage() {
       .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
 
   const balance = ingresos - gastos;
+
+  const gastosPorCategoria = new Map<string, number>();
+
+  transactions
+    ?.filter((transaction) => transaction.type === 'expense')
+    .forEach((transaction) => {
+      const categoria = transaction.category || 'Sin categoría';
+
+      gastosPorCategoria.set(
+        categoria,
+        (gastosPorCategoria.get(categoria) || 0) +
+          Number(transaction.amount)
+      );
+    });
+
+  const categoryExpenses = Array.from(gastosPorCategoria.entries())
+    .map(([category, amount]) => ({
+      category,
+      amount,
+    }))
+    .sort((a, b) => b.amount - a.amount);
 
   return (
     <div>
@@ -64,6 +86,19 @@ export default async function GastosPage() {
           </p>
         </div>
       </div>
+
+      <section className="mb-8 rounded-xl bg-white p-6 shadow-sm">
+        <div className="mb-2">
+          <h2 className="text-lg font-bold text-[#0F3D2E]">
+            Gastos por categoría
+          </h2>
+          <p className="text-sm text-gray-500">
+            Distribución de tus gastos registrados este mes.
+          </p>
+        </div>
+
+        <ExpensesByCategoryChart data={categoryExpenses} />
+      </section>
 
       <TransactionForm />
 
