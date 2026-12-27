@@ -1,16 +1,5 @@
-import Link from 'next/link';
 import LogoutButton from '@/components/layout/LogoutButton';
-
-const links = [
-  { href: '/inicio', label: 'Inicio' },
-  { href: '/gastos', label: 'Mis Gastos' },
-  { href: '/suscripciones', label: 'Suscripciones' },
-  { href: '/facturas', label: 'Analizador de Facturas' },
-  { href: '/asistente', label: 'Asistente IA' },
-  { href: '/objetivos', label: 'Mis Objetivos' },
-  { href: '/premium', label: 'Premium' },
-  { href: '/cuenta', label: 'Mi cuenta' },
-];
+import DashboardNavLinks from '@/components/layout/DashboardNavLinks';
 
 export default function DashboardLayout({
   children,
@@ -30,15 +19,7 @@ export default function DashboardLayout({
         </div>
 
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap rounded-lg px-3 py-2 text-sm hover:bg-white/10"
-            >
-              {link.label}
-            </Link>
-          ))}
+          <DashboardNavLinks mobile />
         </nav>
       </header>
 
@@ -49,15 +30,7 @@ export default function DashboardLayout({
             <h1 className="mb-8 text-2xl font-bold">ALIVIA</h1>
 
             <nav className="flex flex-col gap-1">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="rounded-lg px-4 py-2 hover:bg-white/10"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              <DashboardNavLinks />
             </nav>
           </div>
 
