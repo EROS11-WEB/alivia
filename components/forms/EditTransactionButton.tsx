@@ -3,6 +3,27 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+const EXPENSE_CATEGORIES = [
+  'Comida',
+  'Transporte',
+  'Ocio',
+  'Hogar',
+  'Salud',
+  'Compras',
+  'Educación',
+  'Suscripciones',
+  'Otros',
+];
+
+const INCOME_CATEGORIES = [
+  'Nómina',
+  'Freelance',
+  'Beca',
+  'Regalo',
+  'Venta',
+  'Otros',
+];
+
 type Transaction = {
   id: string;
   type: 'income' | 'expense';
@@ -28,14 +49,31 @@ export default function EditTransactionButton({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const categories =
+    type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+
+  const categoryOptions = categories.includes(category)
+    ? categories
+    : [category, ...categories];
+
+  const handleTypeChange = (newType: 'income' | 'expense') => {
+    setType(newType);
+    setCategory(
+      newType === 'expense' ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0]
+    );
+  };
+
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
+
     setLoading(true);
     setError('');
 
     const response = await fetch(`/api/transactions/${transaction.id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify({
         type,
         category,
@@ -95,7 +133,7 @@ export default function EditTransactionButton({
               <input
                 type="radio"
                 checked={type === 'expense'}
-                onChange={() => setType('expense')}
+                onChange={() => handleTypeChange('expense')}
               />
               Gasto
             </label>
@@ -104,20 +142,23 @@ export default function EditTransactionButton({
               <input
                 type="radio"
                 checked={type === 'income'}
-                onChange={() => setType('income')}
+                onChange={() => handleTypeChange('income')}
               />
               Ingreso
             </label>
           </div>
 
-          <input
-            type="text"
+          <select
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            placeholder="Categoría"
-            required
             className="rounded-lg border px-3 py-2"
-          />
+          >
+            {categoryOptions.map((categoryOption) => (
+              <option key={categoryOption} value={categoryOption}>
+                {categoryOption}
+              </option>
+            ))}
+          </select>
 
           <input
             type="number"
