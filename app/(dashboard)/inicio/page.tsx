@@ -30,12 +30,12 @@ export default async function InicioPage() {
   const ingresos =
     transactions
       ?.filter((transaction) => transaction.type === 'income')
-      .reduce((sum, transaction) => sum + transaction.amount, 0) ?? 0;
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) ?? 0;
 
   const gastos =
     transactions
       ?.filter((transaction) => transaction.type === 'expense')
-      .reduce((sum, transaction) => sum + transaction.amount, 0) ?? 0;
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) ?? 0;
 
   const balance = ingresos - gastos;
 
@@ -49,6 +49,51 @@ export default async function InicioPage() {
     .eq('user_id', user?.id)
     .eq('status', 'suggested')
     .order('created_at', { ascending: false });
+
+  const { data: mainGoal } = await supabase
+    .from('savings_goals')
+    .select('title, target_amount, current_amount, deadline')
+    .eq('user_id', user?.id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: subscriptions } = await supabase
+    .from('subscriptions')
+    .select('amount, billing_cycle')
+    .eq('user_id', user?.id)
+    .eq('is_active', true);
+
+  const monthlySubscriptionCost =
+    subscriptions?.reduce((sum, subscription) => {
+      const amount = Number(subscription.amount);
+
+      if (subscription.billing_cycle === 'monthly') {
+        return sum + amount;
+      }
+
+      if (subscription.billing_cycle === 'yearly') {
+        return sum + amount / 12;
+      }
+
+      if (subscription.billing_cycle === 'weekly') {
+        return sum + amount * 4.33;
+      }
+
+      return sum;
+    }, 0) ?? 0;
+
+  const goalProgress = mainGoal
+    ? Math.min(
+        100,
+        Math.round(
+          (Number(mainGoal.current_amount) / Number(mainGoal.target_amount)) *
+            100
+        )
+      )
+    : 0;
+
+  const pendingOpportunities = opportunities?.length ?? 0;
 
   return (
     <div>
@@ -83,7 +128,77 @@ export default async function InicioPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-white p-6 shadow-sm">
+      <section className="mb-8">
+        <h2 className="mb-4 text-lg font-semibold text-[#0F3D2E]">
+          Tu resumen
+        </h2>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <article className="rounded-xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-gray-500">🎯 Objetivo principal</p>
+
+            {mainGoal ? (
+              <>
+                <p className="mt-2 truncate font-semibold text-[#0F3D2E]">
+                  {mainGoal.title}
+                </p>
+
+                <p className="mt-1 text-sm text-gray-600">
+                  {Number(mainGoal.current_amount).toFixed(2)} € de{' '}
+                  {Number(mainGoal.target_amount).toFixed(2)} €
+                </p>
+
+                <div className="mt-4 h-2.5 w-full rounded-full bg-gray-100">
+                  <div
+                    className="h-2.5 rounded-full bg-[#0F3D2E] transition-all"
+                    style={{ width: `${goalProgress}%` }}
+                  />
+                </div>
+
+                <p className="mt-2 text-xs font-medium text-gray-500">
+                  {goalProgress}% completado
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-gray-400">
+                Todavía no tienes objetivos creados.
+              </p>
+            )}
+          </article>
+
+          <article className="rounded-xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-gray-500">
+              📺 Suscripciones activas
+            </p>
+
+            <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">
+              {monthlySubscriptionCost.toFixed(2)} €
+            </p>
+
+            <p className="mt-1 text-sm text-gray-500">
+              Coste mensual estimado de tus suscripciones.
+            </p>
+          </article>
+
+          <article className="rounded-xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-gray-500">
+              💡 Ahorros pendientes
+            </p>
+
+            <p className="mt-2 text-2xl font-bold text-[#0F3D2E]">
+              {pendingOpportunities}
+            </p>
+
+            <p className="mt-1 text-sm text-gray-500">
+              {pendingOpportunities === 1
+                ? 'Oportunidad pendiente de revisar.'
+                : 'Oportunidades pendientes de revisar.'}
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold text-[#0F3D2E]">
           💡 Oportunidades de ahorro
         </h2>
@@ -113,10 +228,10 @@ export default async function InicioPage() {
           </div>
         ) : (
           <p className="text-sm text-gray-400">
-            Todavía no tienes datos suficientes para detectar ahorro.
+            Todavía no tienes oportunidades de ahorro pendientes.
           </p>
         )}
-      </div>
+      </section>
     </div>
   );
 }
