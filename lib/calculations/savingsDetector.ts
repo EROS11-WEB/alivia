@@ -42,8 +42,8 @@ export async function detectSavingsOpportunities(userId: string) {
         sub.billing_cycle === 'monthly'
           ? sub.amount * 12
           : sub.billing_cycle === 'weekly'
-          ? sub.amount * 52
-          : sub.amount;
+            ? sub.amount * 52
+            : sub.amount;
 
       opportunities.push({
         user_id: userId,
@@ -58,16 +58,19 @@ export async function detectSavingsOpportunities(userId: string) {
   });
 
   for (const opp of opportunities) {
+    // Buscamos por título sin filtrar por estado.
+    // Así, si el usuario acepta o descarta una oportunidad,
+    // no se vuelve a crear al recargar Inicio.
     const { data: existing } = await supabase
       .from('savings_opportunities')
       .select('id')
       .eq('user_id', userId)
       .eq('title', opp.title)
-      .eq('status', 'suggested')
       .maybeSingle();
 
     if (!existing) {
       let aiExplanation = '';
+
       try {
         aiExplanation = await explainSavingOpportunity(
           opp.title,
@@ -78,13 +81,10 @@ export async function detectSavingsOpportunities(userId: string) {
         aiExplanation = '';
       }
 
-      const { error } = await supabase
-        .from('savings_opportunities')
-        .insert({ ...opp, ai_explanation: aiExplanation });
-
-      if (error) {
-        // Error silencioso en producción
-      }
+      await supabase.from('savings_opportunities').insert({
+        ...opp,
+        ai_explanation: aiExplanation,
+      });
     }
   }
 

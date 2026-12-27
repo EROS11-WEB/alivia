@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { detectSavingsOpportunities } from '@/lib/calculations/savingsDetector';
+import OpportunityActions from '@/components/forms/OpportunityActions';
 
 export default async function InicioPage() {
   const supabase = await createClient();
@@ -38,7 +39,6 @@ export default async function InicioPage() {
 
   const balance = ingresos - gastos;
 
-  // Detecta oportunidades por código y solo genera nuevas si no existen.
   if (user) {
     await detectSavingsOpportunities(user.id);
   }
@@ -93,13 +93,16 @@ export default async function InicioPage() {
             {opportunities.map((opp) => (
               <div
                 key={opp.id}
-                className="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 rounded-lg border p-4 md:flex-row md:items-center"
               >
-                <div>
+                <div className="flex-1">
                   <p className="font-medium text-gray-800">{opp.title}</p>
+
                   <p className="text-sm text-gray-500">
                     {opp.ai_explanation || opp.description}
                   </p>
+
+                  <OpportunityActions opportunityId={opp.id} />
                 </div>
 
                 <p className="whitespace-nowrap font-bold text-[#0F3D2E]">
