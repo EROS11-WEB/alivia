@@ -4,6 +4,7 @@ import TransactionFilters from '@/components/forms/TransactionFilters';
 import DeleteTransactionButton from '@/components/forms/DeleteTransactionButton';
 import EditTransactionButton from '@/components/forms/EditTransactionButton';
 import ExpensesByCategoryChart from '@/components/charts/ExpensesByCategoryChart';
+import MonthlyEvolutionChart from '@/components/charts/MonthlyEvolutionChart';
 
 type GastosPageProps = {
   searchParams: Promise<{
@@ -45,10 +46,12 @@ export default async function GastosPage({
   ).sort();
 
   const search = params.search?.toLowerCase().trim() ?? '';
+
   const typeFilter =
     params.type === 'income' || params.type === 'expense'
       ? params.type
       : '';
+
   const categoryFilter = params.category ?? '';
 
   const filteredTransactions = allTransactions.filter((transaction) => {
@@ -98,6 +101,40 @@ export default async function GastosPage({
     }))
     .sort((a, b) => b.amount - a.amount);
 
+  const evolutionByDate = new Map<
+    string,
+    {
+      ingresos: number;
+      gastos: number;
+    }
+  >();
+
+  allTransactions.forEach((transaction) => {
+    const date = new Date(transaction.date);
+    const day = String(date.getDate()).padStart(2, '0');
+
+    const current = evolutionByDate.get(day) ?? {
+      ingresos: 0,
+      gastos: 0,
+    };
+
+    if (transaction.type === 'income') {
+      current.ingresos += Number(transaction.amount);
+    } else {
+      current.gastos += Number(transaction.amount);
+    }
+
+    evolutionByDate.set(day, current);
+  });
+
+  const monthlyEvolution = Array.from(evolutionByDate.entries())
+    .map(([date, values]) => ({
+      date,
+      ingresos: Number(values.ingresos.toFixed(2)),
+      gastos: Number(values.gastos.toFixed(2)),
+    }))
+    .sort((a, b) => Number(a.date) - Number(b.date));
+
   return (
     <div>
       <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">
@@ -130,6 +167,19 @@ export default async function GastosPage({
           </p>
         </div>
       </div>
+
+      <section className="mb-8 rounded-xl bg-white p-6 shadow-sm">
+        <div className="mb-2">
+          <h2 className="text-lg font-bold text-[#0F3D2E]">
+            Evolución del mes
+          </h2>
+          <p className="text-sm text-gray-500">
+            Ingresos y gastos registrados por día durante este mes.
+          </p>
+        </div>
+
+        <MonthlyEvolutionChart data={monthlyEvolution} />
+      </section>
 
       <section className="mb-8 rounded-xl bg-white p-6 shadow-sm">
         <div className="mb-2">
