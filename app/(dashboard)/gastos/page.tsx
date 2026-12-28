@@ -1,10 +1,23 @@
 import { createClient } from '@/lib/supabase/server';
 import TransactionForm from '@/components/forms/TransactionForm';
+import TransactionFilters from '@/components/forms/TransactionFilters';
 import DeleteTransactionButton from '@/components/forms/DeleteTransactionButton';
 import EditTransactionButton from '@/components/forms/EditTransactionButton';
 import ExpensesByCategoryChart from '@/components/charts/ExpensesByCategoryChart';
 
-export default async function GastosPage() {
+type GastosPageProps = {
+  searchParams: Promise<{
+    search?: string;
+    type?: string;
+    category?: string;
+  }>;
+};
+
+export default async function GastosPage({
+  searchParams,
+}: GastosPageProps) {
+  const params = await searchParams;
+
   const supabase = await createClient();
 
   const {
@@ -21,22 +34,53 @@ export default async function GastosPage() {
     .gte('date', startOfMonth.toISOString())
     .order('date', { ascending: false });
 
+  const allTransactions = transactions ?? [];
+
+  const categories = Array.from(
+    new Set(
+      allTransactions
+        .map((transaction) => transaction.category)
+        .filter(Boolean)
+    )
+  ).sort();
+
+  const search = params.search?.toLowerCase().trim() ?? '';
+  const typeFilter =
+    params.type === 'income' || params.type === 'expense'
+      ? params.type
+      : '';
+  const categoryFilter = params.category ?? '';
+
+  const filteredTransactions = allTransactions.filter((transaction) => {
+    const matchesSearch =
+      !search ||
+      transaction.description?.toLowerCase().includes(search) ||
+      transaction.category.toLowerCase().includes(search);
+
+    const matchesType = !typeFilter || transaction.type === typeFilter;
+
+    const matchesCategory =
+      !categoryFilter || transaction.category === categoryFilter;
+
+    return matchesSearch && matchesType && matchesCategory;
+  });
+
   const ingresos =
-    transactions
-      ?.filter((t) => t.type === 'income')
-      .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+    allTransactions
+      .filter((transaction) => transaction.type === 'income')
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) || 0;
 
   const gastos =
-    transactions
-      ?.filter((t) => t.type === 'expense')
-      .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+    allTransactions
+      .filter((transaction) => transaction.type === 'expense')
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) || 0;
 
   const balance = ingresos - gastos;
 
   const gastosPorCategoria = new Map<string, number>();
 
-  transactions
-    ?.filter((transaction) => transaction.type === 'expense')
+  filteredTransactions
+    .filter((transaction) => transaction.type === 'expense')
     .forEach((transaction) => {
       const categoria = transaction.category || 'Sin categoría';
 
@@ -62,21 +106,21 @@ export default async function GastosPage() {
 
       <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-xl bg-white p-6 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Ingresos</p>
+          <p className="mb-1 text-sm text-gray-500">Ingresos este mes</p>
           <p className="text-2xl font-bold text-green-600">
             {ingresos.toFixed(2)} €
           </p>
         </div>
 
         <div className="rounded-xl bg-white p-6 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Gastos</p>
+          <p className="mb-1 text-sm text-gray-500">Gastos este mes</p>
           <p className="text-2xl font-bold text-red-600">
             {gastos.toFixed(2)} €
           </p>
         </div>
 
         <div className="rounded-xl bg-white p-6 shadow-sm">
-          <p className="mb-1 text-sm text-gray-500">Balance</p>
+          <p className="mb-1 text-sm text-gray-500">Balance este mes</p>
           <p
             className={`text-2xl font-bold ${
               balance >= 0 ? 'text-[#0F3D2E]' : 'text-red-600'
@@ -93,7 +137,7 @@ export default async function GastosPage() {
             Gastos por categoría
           </h2>
           <p className="text-sm text-gray-500">
-            Distribución de tus gastos registrados este mes.
+            El gráfico cambia según los filtros aplicados.
           </p>
         </div>
 
@@ -102,10 +146,12 @@ export default async function GastosPage() {
 
       <TransactionForm />
 
+      <TransactionFilters categories={categories} />
+
       <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-        {!transactions || transactions.length === 0 ? (
+        {filteredTransactions.length === 0 ? (
           <p className="p-6 text-center text-gray-500">
-            Todavía no tienes movimientos este mes.
+            No hay movimientos que coincidan con los filtros seleccionados.
           </p>
         ) : (
           <table className="min-w-[700px] w-full">
@@ -128,33 +174,42 @@ export default async function GastosPage() {
             </thead>
 
             <tbody>
-              {transactions.map((t) => (
-                <tr key={t.id} className="border-t">
+              {filteredTransactions.map((transaction) => (
+                <tr key={transaction.id} className="border-t">
                   <td className="p-4">
-                    {new Date(t.date).toLocaleDateString('es-ES')}
+                    {new Date(transaction.date).toLocaleDateString('es-ES')}
                   </td>
-                  <td className="p-4">{t.category}</td>
-                  <td className="p-4">{t.description || '-'}</td>
+
+                  <td className="p-4">{transaction.category}</td>
+
+                  <td className="p-4">{transaction.description || '-'}</td>
+
                   <td
                     className={`p-4 text-right font-medium ${
-                      t.type === 'income' ? 'text-green-600' : 'text-red-600'
+                      transaction.type === 'income'
+                        ? 'text-green-600'
+                        : 'text-red-600'
                     }`}
                   >
-                    {t.type === 'income' ? '+' : '-'}
-                    {Number(t.amount).toFixed(2)} €
+                    {transaction.type === 'income' ? '+' : '-'}
+                    {Number(transaction.amount).toFixed(2)} €
                   </td>
+
                   <td className="whitespace-nowrap p-4 text-right">
                     <EditTransactionButton
                       transaction={{
-                        id: t.id,
-                        type: t.type,
-                        category: t.category,
-                        amount: Number(t.amount),
-                        description: t.description,
-                        date: t.date,
+                        id: transaction.id,
+                        type: transaction.type,
+                        category: transaction.category,
+                        amount: Number(transaction.amount),
+                        description: transaction.description,
+                        date: transaction.date,
                       }}
                     />
-                    <DeleteTransactionButton transactionId={t.id} />
+
+                    <DeleteTransactionButton
+                      transactionId={transaction.id}
+                    />
                   </td>
                 </tr>
               ))}
