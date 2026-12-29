@@ -11,7 +11,13 @@ type Goal = {
   deadline: string | null;
 };
 
-export default function GoalCard({ goal }: { goal: Goal }) {
+export default function GoalCard({
+  goal,
+  plannedMonthlySaving = 0,
+}: {
+  goal: Goal;
+  plannedMonthlySaving?: number;
+}) {
   const router = useRouter();
 
   const [adding, setAdding] = useState(false);
@@ -158,6 +164,13 @@ export default function GoalCard({ goal }: { goal: Goal }) {
       </div>
 
       <p className="mb-3 text-xs text-gray-500">{progress}% completado</p>
+
+      {plannedMonthlySaving > 0 && (
+        <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          🎯 Ahorro planificado:{' '}
+          <strong>{plannedMonthlySaving.toFixed(2)} €/mes</strong>
+        </p>
+      )}
 
       {completed && (
         <p className="mb-3 text-sm font-medium text-green-700">

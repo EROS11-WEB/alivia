@@ -50,13 +50,13 @@ export default async function InicioPage() {
     .eq('status', 'suggested')
     .order('created_at', { ascending: false });
 
-  const { data: mainGoal } = await supabase
+  const { data: goals } = await supabase
     .from('savings_goals')
-    .select('title, target_amount, current_amount, deadline')
+    .select('id, title, target_amount, current_amount, deadline, created_at')
     .eq('user_id', user?.id)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .order('created_at', { ascending: false });
+
+  const mainGoal = goals?.[0] ?? null;
 
   const { data: subscriptions } = await supabase
     .from('subscriptions')
@@ -94,6 +94,12 @@ export default async function InicioPage() {
     : 0;
 
   const pendingOpportunities = opportunities?.length ?? 0;
+
+  const goalOptions =
+    goals?.map((goal) => ({
+      id: goal.id,
+      title: goal.title,
+    })) ?? [];
 
   return (
     <div>
@@ -217,7 +223,11 @@ export default async function InicioPage() {
                     {opp.ai_explanation || opp.description}
                   </p>
 
-                  <OpportunityActions opportunityId={opp.id} />
+                  <OpportunityActions
+                    opportunityId={opp.id}
+                    potentialSaving={Number(opp.potential_saving)}
+                    goals={goalOptions}
+                  />
                 </div>
 
                 <p className="whitespace-nowrap font-bold text-[#0F3D2E]">
