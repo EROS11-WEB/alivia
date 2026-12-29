@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import GoalForm from '@/components/forms/GoalForm';
 import GoalCard from '@/components/goals/GoalCard';
+import SavingsRecordForm from '@/components/forms/SavingsRecordForm';
 
 export default async function ObjetivosPage() {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export default async function ObjetivosPage() {
 
   const { data: acceptedOpportunities } = await supabase
     .from('savings_opportunities')
-    .select('linked_goal_id, planned_monthly_saving')
+    .select('id, title, linked_goal_id, planned_monthly_saving')
     .eq('user_id', user?.id)
     .eq('status', 'accepted')
     .not('linked_goal_id', 'is', null);
@@ -36,13 +37,34 @@ export default async function ObjetivosPage() {
     );
   });
 
+  const goalOptions =
+    goals?.map((goal) => ({
+      id: goal.id,
+      title: goal.title,
+    })) ?? [];
+
+  const opportunityOptions =
+    acceptedOpportunities?.map((opportunity) => ({
+      id: opportunity.id,
+      title: opportunity.title,
+      linked_goal_id: opportunity.linked_goal_id,
+      planned_monthly_saving: opportunity.planned_monthly_saving
+        ? Number(opportunity.planned_monthly_saving)
+        : null,
+    })) ?? [];
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-[#0F3D2E] mb-6">
+      <h1 className="mb-6 text-2xl font-bold text-[#0F3D2E]">
         Mis Objetivos
       </h1>
 
       <GoalForm />
+
+      <SavingsRecordForm
+        goals={goalOptions}
+        opportunities={opportunityOptions}
+      />
 
       <div className="flex flex-col gap-4">
         {goals?.map((goal) => (
@@ -56,7 +78,7 @@ export default async function ObjetivosPage() {
         ))}
 
         {(!goals || goals.length === 0) && (
-          <p className="text-gray-400 text-sm text-center">
+          <p className="text-center text-sm text-gray-400">
             Todavía no tienes objetivos de ahorro. ¡Crea el primero!
           </p>
         )}
