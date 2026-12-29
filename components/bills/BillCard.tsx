@@ -54,7 +54,7 @@ export default function BillCard({ bill }: { bill: Bill }) {
       });
 
       if (!response.ok) {
-        throw new Error('No se pudo confirmar la factura.');
+        throw new Error();
       }
 
       router.refresh();
@@ -86,13 +86,45 @@ export default function BillCard({ bill }: { bill: Bill }) {
       });
 
       if (!response.ok) {
-        throw new Error('No se pudo guardar la factura.');
+        throw new Error();
       }
 
       setEditing(false);
       router.refresh();
     } catch {
       setError('No se pudo guardar la factura.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    const confirmed = window.confirm(
+      '¿Seguro que quieres eliminar esta factura? También se borrará su archivo y esta acción no se puede deshacer.'
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setLoading(true);
+      setError('');
+
+      const response = await fetch(`/api/bills/${bill.id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'No se pudo eliminar la factura.');
+      }
+
+      router.refresh();
+    } catch (deleteError) {
+      setError(
+        deleteError instanceof Error
+          ? deleteError.message
+          : 'No se pudo eliminar la factura.'
+      );
     } finally {
       setLoading(false);
     }
@@ -207,6 +239,17 @@ export default function BillCard({ bill }: { bill: Bill }) {
               </button>
             </div>
           )}
+
+          <div className="mt-4 border-t pt-3">
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={loading}
+              className="text-sm font-medium text-red-600 underline hover:text-red-700 disabled:opacity-50"
+            >
+              {loading ? 'Eliminando...' : 'Eliminar factura'}
+            </button>
+          </div>
 
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         </>
