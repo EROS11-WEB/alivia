@@ -17,13 +17,21 @@ export default async function InicioPage() {
 
   const nombre = profile?.full_name || 'Usuario';
 
-  const startOfMonth = new Date();
-  startOfMonth.setDate(1);
+  const now = new Date();
+
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   startOfMonth.setHours(0, 0, 0, 0);
+
+  const startOfWeek = new Date(now);
+  const dayOfWeek = startOfWeek.getDay();
+  const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+
+  startOfWeek.setDate(startOfWeek.getDate() - daysSinceMonday);
+  startOfWeek.setHours(0, 0, 0, 0);
 
   const { data: transactions } = await supabase
     .from('transactions')
-    .select('type, amount')
+    .select('type, amount, category, date')
     .eq('user_id', user?.id)
     .gte('date', startOfMonth.toISOString());
 
@@ -38,6 +46,39 @@ export default async function InicioPage() {
       .reduce((sum, transaction) => sum + Number(transaction.amount), 0) ?? 0;
 
   const balance = ingresos - gastos;
+
+  const weeklyTransactions =
+    transactions?.filter(
+      (transaction) => new Date(transaction.date) >= startOfWeek
+    ) ?? [];
+
+  const weeklyIncome =
+    weeklyTransactions
+      .filter((transaction) => transaction.type === 'income')
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) ?? 0;
+
+  const weeklyExpenses =
+    weeklyTransactions
+      .filter((transaction) => transaction.type === 'expense')
+      .reduce((sum, transaction) => sum + Number(transaction.amount), 0) ?? 0;
+
+  const weeklyExpensesByCategory = new Map<string, number>();
+
+  weeklyTransactions
+    .filter((transaction) => transaction.type === 'expense')
+    .forEach((transaction) => {
+      const category = transaction.category || 'Sin categoría';
+
+      weeklyExpensesByCategory.set(
+        category,
+        (weeklyExpensesByCategory.get(category) ?? 0) +
+          Number(transaction.amount)
+      );
+    });
+
+  const topWeeklyCategory = Array.from(
+    weeklyExpensesByCategory.entries()
+  ).sort((a, b) => b[1] - a[1])[0];
 
   if (user) {
     await detectSavingsOpportunities(user.id);
@@ -133,6 +174,57 @@ export default async function InicioPage() {
           </p>
         </div>
       </div>
+
+      <section className="mb-8 rounded-xl bg-[#0F3D2E] p-6 text-white shadow-sm">
+        <p className="text-sm font-semibold text-emerald-200">
+          📅 RESUMEN SEMANAL ALIVIA
+        </p>
+
+        <h2 className="mt-2 text-xl font-bold">
+          Así va tu semana hasta ahora
+        </h2>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl bg-white/10 p-4">
+            <p className="text-xs text-white/70">Gastos esta semana</p>
+            <p className="mt-1 text-xl font-bold">
+              {weeklyExpenses.toFixed(2)} €
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-white/10 p-4">
+            <p className="text-xs text-white/70">Ingresos esta semana</p>
+            <p className="mt-1 text-xl font-bold">
+              {weeklyIncome.toFixed(2)} €
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-white/10 p-4">
+            <p className="text-xs text-white/70">Categoría principal</p>
+            <p className="mt-1 text-sm font-bold">
+              {topWeeklyCategory
+                ? `${topWeeklyCategory[0]} · ${topWeeklyCategory[1].toFixed(
+                    2
+                  )} €`
+                : 'Aún no hay gastos'}
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-white/10 p-4">
+            <p className="text-xs text-white/70">Ahorros pendientes</p>
+            <p className="mt-1 text-xl font-bold">
+              {pendingOpportunities}
+            </p>
+          </div>
+        </div>
+
+        {mainGoal && (
+          <p className="mt-5 text-sm text-white/80">
+            🎯 Tu objetivo <strong>{mainGoal.title}</strong> lleva un{' '}
+            <strong>{goalProgress}%</strong> completado.
+          </p>
+        )}
+      </section>
 
       <section className="mb-8">
         <h2 className="mb-4 text-lg font-semibold text-[#0F3D2E]">
