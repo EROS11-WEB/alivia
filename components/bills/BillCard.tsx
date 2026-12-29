@@ -14,6 +14,12 @@ type Bill = {
   } | null;
 };
 
+type BillComparison = {
+  previousAmount: number;
+  difference: number;
+  percentage: number;
+} | null;
+
 const TYPE_LABELS: Record<string, string> = {
   electricity: 'Electricidad',
   water: 'Agua',
@@ -29,7 +35,13 @@ const STATUS_LABELS: Record<string, string> = {
   error: 'Error ❌',
 };
 
-export default function BillCard({ bill }: { bill: Bill }) {
+export default function BillCard({
+  bill,
+  comparison = null,
+}: {
+  bill: Bill;
+  comparison?: BillComparison;
+}) {
   const router = useRouter();
 
   const [editing, setEditing] = useState(false);
@@ -41,6 +53,8 @@ export default function BillCard({ bill }: { bill: Bill }) {
   const [error, setError] = useState('');
 
   const company = bill.extracted_data?.company;
+  const isIncrease = comparison && comparison.difference > 0;
+  const isDecrease = comparison && comparison.difference < 0;
 
   const handleConfirm = async () => {
     try {
@@ -208,6 +222,47 @@ export default function BillCard({ bill }: { bill: Bill }) {
             <p className="text-sm text-gray-600">
               Periodo: {bill.extracted_period}
             </p>
+          )}
+
+          {comparison && bill.status === 'done' && (
+            <div
+              className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+                isIncrease
+                  ? 'bg-amber-50 text-amber-800'
+                  : isDecrease
+                    ? 'bg-emerald-50 text-emerald-800'
+                    : 'bg-gray-50 text-gray-700'
+              }`}
+            >
+              {isIncrease && (
+                <>
+                  ⚠️ Esta factura es{' '}
+                  <strong>{comparison.difference.toFixed(2)} € mayor</strong>{' '}
+                  que la anterior ({comparison.previousAmount.toFixed(2)} €).
+                  {comparison.percentage > 0 && (
+                    <> Ha subido un {comparison.percentage.toFixed(1)}%.</>
+                  )}
+                </>
+              )}
+
+              {isDecrease && (
+                <>
+                  ✅ Esta factura es{' '}
+                  <strong>{Math.abs(comparison.difference).toFixed(2)} € menor</strong>{' '}
+                  que la anterior ({comparison.previousAmount.toFixed(2)} €).
+                  {comparison.percentage < 0 && (
+                    <> Ha bajado un {Math.abs(comparison.percentage).toFixed(1)}%.</>
+                  )}
+                </>
+              )}
+
+              {!isIncrease && !isDecrease && (
+                <>
+                  ℹ️ Esta factura tiene el mismo importe que la anterior:{' '}
+                  <strong>{comparison.previousAmount.toFixed(2)} €</strong>.
+                </>
+              )}
+            </div>
           )}
 
           {bill.status === 'processed' && (
