@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getPremiumAccess } from '@/lib/premium/access';
 import ManagePlanButton from '@/components/premium/ManagePlanButton';
+import DeleteAccountForm from '@/components/forms/DeleteAccountForm';
 
 export default async function CuentaPage() {
   const supabase = await createClient();
@@ -143,6 +144,7 @@ export default async function CuentaPage() {
             🤖 <strong>{aiLimit} consultas</strong> al día con el Asistente
             IA.
           </p>
+
           <p>
             📄{' '}
             <strong>
@@ -183,6 +185,8 @@ export default async function CuentaPage() {
           </>
         )}
       </section>
+
+      <DeleteAccountForm />
     </div>
   );
 }
