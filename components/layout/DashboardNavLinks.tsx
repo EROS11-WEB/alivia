@@ -12,6 +12,7 @@ const links = [
   { href: '/objetivos', label: 'Mis Objetivos' },
   { href: '/premium', label: 'Premium' },
   { href: '/cuenta', label: 'Mi cuenta' },
+  { href: '/ayuda', label: 'Ayuda' },
 ];
 
 export default function DashboardNavLinks({
